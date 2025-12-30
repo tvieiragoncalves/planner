@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planner do Tiago</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .task-enter {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        .task-enter-active {
+            opacity: 1;
+            transform: translateY(0);
+            transition: all 300ms ease;
+        }
+        .task-exit {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .task-exit-active {
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 300ms ease;
+        }
+        .list-enter {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        .list-enter-active {
+            opacity: 1;
+            transform: scale(1);
+            transition: all 300ms ease;
+        }
+        .list-exit {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .list-exit-active {
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 300ms ease;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-bold text-indigo-700 mb-2">Multi Todo Lists</h1>
+            <p class="text-gray-600">Organize your tasks across multiple lists</p>
+        </header>
+
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- Sidebar with lists -->
+            <div class="w-full lg:w-1/4 bg-white rounded-lg shadow-md p-4 h-fit">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-800">Your Lists</h2>
+                    <button id="newListBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded-full">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+                
+                <div id="listsContainer" class="space-y-2 max-h-96 overflow-y-auto custom-scrollbar">
+                    <!-- Lists will be added here dynamically -->
+                </div>
+                
+                <div id="newListForm" class="hidden mt-4">
+                    <div class="flex gap-2">
+                        <input type="text" id="newListName" placeholder="List name" class="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button id="saveListBtn" class="bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded-lg">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button id="cancelListBtn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-2 rounded-lg">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main content area -->
+            <div class="flex-1">
+                <div id="emptyState" class="bg-white rounded-lg shadow-md p-8 text-center">
+                    <div class="text-indigo-500 mb-4">
+                        <i class="fas fa-clipboard-list text-6xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">No list selected</h3>
+                    <p class="text-gray-600 mb-4">Select a list from the sidebar or create a new one to get started</p>
+                    <button id="emptyNewListBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+                        <i class="fas fa-plus mr-2"></i> Create New List
+                    </button>
+                </div>
+
+                <div id="listContent" class="hidden bg-white rounded-lg shadow-md p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 id="currentListName" class="text-2xl font-semibold text-gray-800"></h2>
+                            <p id="taskCount" class="text-gray-500 text-sm"></p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="editListBtn" class="text-indigo-600 hover:text-indigo-800 p-2">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button id="deleteListBtn" class="text-red-600 hover:text-red-800 p-2">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="editListForm" class="hidden mb-6">
+                        <div class="flex gap-2">
+                            <input type="text" id="editListNameInput" class="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button id="saveEditListBtn" class="bg-green-500 hover:bg-green-600 text-white px-3 py-2 rounded-lg">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button id="cancelEditListBtn" class="bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-2 rounded-lg">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <div class="flex gap-2">
+                            <input type="text" id="newTaskInput" placeholder="Add a new task..." class="flex-1 px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button id="addTaskBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div id="tasksContainer" class="space-y-2 max-h-96 overflow-y-auto custom-scrollbar">
+                        <!-- Tasks will be added here dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM Elements
+            const listsContainer = document.getElementById('listsContainer');
+            const tasksContainer = document.getElementById('tasksContainer');
+            const listContent = document.getElementById('listContent');
+            const emptyState = document.getElementById('emptyState');
+            const currentListName = document.getElementById('currentListName');
+            const taskCount = document.getElementById('taskCount');
+            const newTaskInput = document.getElementById('newTaskInput');
+            const addTaskBtn = document.getElementById('addTaskBtn');
+            const newListBtn = document.getElementById('newListBtn');
+            const emptyNewListBtn = document.getElementById('emptyNewListBtn');
+            const newListForm = document.getElementById('newListForm');
+            const newListName = document.getElementById('newListName');
+            const saveListBtn = document.getElementById('saveListBtn');
+            const cancelListBtn = document.getElementById('cancelListBtn');
+            const editListBtn = document.getElementById('editListBtn');
+            const deleteListBtn = document.getElementById('deleteListBtn');
+            const editListForm = document.getElementById('editListForm');
+            const editListNameInput = document.getElementById('editListNameInput');
+            const saveEditListBtn = document.getElementById('saveEditListBtn');
+            const cancelEditListBtn = document.getElementById('cancelEditListBtn');
+
+            // State
+            let lists = JSON.parse(localStorage.getItem('todoLists')) || [];
+            let currentListId = null;
+
+            // Initialize the app
+            function init() {
+                renderLists();
+                if (lists.length > 0) {
+                    selectList(lists[0].id);
+                }
+            }
+
+            // Render all lists in the sidebar
+            function renderLists() {
+                listsContainer.innerHTML = '';
+                
+                if (lists.length === 0) {
+                    listsContainer.innerHTML = `
+                        <p class="text-gray-500 text-center py-4">No lists yet. Create one!</p>
+                    `;
+                    return;
+                }
+                
+                lists.forEach(list => {
+                    const listElement = document.createElement('div');
+                    listElement.className = `flex justify-between items-center p-3 rounded-lg cursor-pointer transition-colors ${currentListId === list.id ? 'bg-indigo-100' : 'hover:bg-gray-100'}`;
+                    listElement.dataset.id = list.id;
+                    listElement.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-list-ul text-indigo-600"></i>
+                            <span class="font-medium truncate max-w-[150px]">${list.name}</span>
+                        </div>
+                        <span class="text-sm text-gray-500">${list.tasks.filter(task => !task.completed).length}</span>
+                    `;
+                    listElement.addEventListener('click', () => selectList(list.id));
+                    listsContainer.appendChild(listElement);
+                });
+            }
+
+            // Select a list to display its tasks
+            function selectList(listId) {
+                currentListId = listId;
+                const list = lists.find(l => l.id === listId);
+                
+                if (!list) return;
+                
+                currentListName.textContent = list.name;
+                editListNameInput.value = list.name;
+                
+                // Update task count
+                const totalTasks = list.tasks.length;
+                const completedTasks = list.tasks.filter(task => task.completed).length;
+                taskCount.textContent = `${completedTasks} of ${totalTasks} tasks completed`;
+                
+                // Render tasks
+                renderTasks(list.tasks);
+                
+                // Show the list content and hide empty state
+                listContent.classList.remove('hidden');
+                emptyState.classList.add('hidden');
+                
+                // Update active list in sidebar
+                renderLists();
+            }
+
+            // Render tasks for the current list
+            function renderTasks(tasks) {
+                tasksContainer.innerHTML = '';
+                
+                if (tasks.length === 0) {
+                    tasksContainer.innerHTML = `
+                        <p class="text-gray-500 text-center py-8">No tasks yet. Add one!</p>
+                    `;
+                    return;
+                }
+                
+                tasks.forEach((task, index) => {
+                    const taskElement = document.createElement('div');
+                    taskElement.className = `flex items-center gap-3 p-3 rounded-lg border ${task.completed ? 'bg-gray-50 border-gray-200' : 'bg-white border-gray-300'}`;
+                    taskElement.innerHTML = `
+                        <button class="complete-btn p-2 rounded-full ${task.completed ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400 hover:bg-gray-200'}">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <div class="flex-1 ${task.completed ? 'line-through text-gray-500' : 'text-gray-800'}">${task.text}</div>
+                        <div class="flex gap-1">
+                            <button class="edit-btn p-2 text-gray-500 hover:text-indigo-600">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="delete-btn p-2 text-gray-500 hover:text-red-600">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                        <div class="hidden edit-form">
+                            <input type="text" value="${task.text}" class="px-3 py-1 border rounded">
+                            <button class="save-edit-btn ml-2 px-2 py-1 bg-green-500 text-white rounded">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="cancel-edit-btn ml-1 px-2 py-1 bg-gray-300 text-gray-800 rounded">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    `;
+                    
+                    // Complete task
+                    const completeBtn = taskElement.querySelector('.complete-btn');
+                    completeBtn.addEventListener('click', () => toggleTaskComplete(index));
+                    
+                    // Edit task
+                    const editBtn = taskElement.querySelector('.edit-btn');
+                    editBtn.addEventListener('click', () => showEditTaskForm(taskElement, index));
+                    
+                    // Delete task
+                    const deleteBtn = taskElement.querySelector('.delete-btn');
+                    deleteBtn.addEventListener('click', () => deleteTask(index));
+                    
+                    tasksContainer.appendChild(taskElement);
+                });
+            }
+
+            // Toggle task completion status
+            function toggleTaskComplete(taskIndex) {
+                const listIndex = lists.findIndex(l => l.id === currentListId);
+                if (listIndex === -1) return;
+                
+                lists[listIndex].tasks[taskIndex].completed = !lists[listIndex].tasks[taskIndex].completed;
+                saveToLocalStorage();
+                selectList(currentListId); // Refresh the view
+            }
+
+            // Show the edit form for a task
+            function showEditTaskForm(taskElement, taskIndex) {
+                const taskText = taskElement.querySelector('div.flex-1');
+                const editForm = taskElement.querySelector('.edit-form');
+                
+                taskText.classList.add('hidden');
+                editForm.classList.remove('hidden');
+                
+                const editInput = editForm.querySelector('input');
+                editInput.focus();
+                
+                const saveEditBtn = editForm.querySelector('.save-edit-btn');
+                saveEditBtn.addEventListener('click', () => saveTaskEdit(taskIndex, editInput.value, taskElement));
+                
+                const cancelEditBtn = editForm.querySelector('.cancel-edit-btn');
+                cancelEditBtn.addEventListener('click', () => cancelTaskEdit(taskElement));
+            }
+
+            // Save edited task
+            function saveTaskEdit(taskIndex, newText, taskElement) {
+                if (!newText.trim()) return;
+                
+                const listIndex = lists.findIndex(l => l.id === currentListId);
+                if (listIndex === -1) return;
+                
+                lists[listIndex].tasks[taskIndex].text = newText;
+                saveToLocalStorage();
+                selectList(currentListId); // Refresh the view
+            }
+
+            // Cancel task editing
+            function cancelTaskEdit(taskElement) {
+                const taskText = taskElement.querySelector('div.flex-1');
+                const editForm = taskElement.querySelector('.edit-form');
+                
+                taskText.classList.remove('hidden');
+                editForm.classList.add('hidden');
+            }
+
+            // Delete a task
+            function deleteTask(taskIndex) {
+                const listIndex = lists.findIndex(l => l.id === currentListId);
+                if (listIndex === -1) return;
+                
+                lists[listIndex].tasks.splice(taskIndex, 1);
+                saveToLocalStorage();
+                selectList(currentListId); // Refresh the view
+            }
+
+            // Add a new task
+            function addNewTask() {
+                const taskText = newTaskInput.value.trim();
+                if (!taskText) return;
+                
+                const listIndex = lists.findIndex(l => l.id === currentListId);
+                if (listIndex === -1) return;
+                
+                const newTask = {
+                    id: Date.now(),
+                    text: taskText,
+                    completed: false
+                };
+                
+                lists[listIndex].tasks.push(newTask);
+                saveToLocalStorage();
+                newTaskInput.value = '';
+                selectList(currentListId); // Refresh the view
+            }
+
+            // Show new list form
+            function showNewListForm() {
+                newListForm.classList.remove('hidden');
+                newListName.focus();
+            }
+
+            // Hide new list form
+            function hideNewListForm() {
+                newListForm.classList.add('hidden');
+                newListName.value = '';
+            }
+
+            // Create a new list
+            function createNewList() {
+                const listName = newListName.value.trim();
+                if (!listName) return;
+                
+                const newList = {
+                    id: Date.now(),
+                    name: listName,
+                    tasks: []
+                };
+                
+                lists.push(newList);
+                saveToLocalStorage();
+                hideNewListForm();
+                renderLists();
+                selectList(newList.id);
+            }
+
+            // Show edit list form
+            function showEditListForm() {
+                editListForm.classList.remove('hidden');
+                editListNameInput.focus();
+            }
+
+            // Hide edit list form
+            function hideEditListForm() {
+                editListForm.classList.add('hidden');
+            }
+
+            // Save edited list name
+            function saveEditedListName() {
+                const newName = editListNameInput.value.trim();
+                if (!newName) return;
+                
+                const listIndex = lists.findIndex(l => l.id === currentListId);
+                if (listIndex === -1) return;
+                
+                lists[listIndex].name = newName;
+                saveToLocalStorage();
+                hideEditListForm();
+                selectList(currentListId); // Refresh the view
+                renderLists();
+            }
+
+            // Delete current list
+            function deleteCurrentList() {
+                if (!confirm('Are you sure you want to delete this list and all its tasks?')) return;
+                
+                const listIndex = lists.findIndex(l => l.id === currentListId);
+                if (listIndex === -1) return;
+                
+                lists.splice(listIndex, 1);
+                saveToLocalStorage();
+                
+                if (lists.length > 0) {
+                    selectList(lists[0].id);
+                } else {
+                    currentListId = null;
+                    listContent.classList.add('hidden');
+                    emptyState.classList.remove('hidden');
+                }
+                
+                renderLists();
+            }
+
+            // Save data to localStorage
+            function saveToLocalStorage() {
+                localStorage.setItem('todoLists', JSON.stringify(lists));
+            }
+
+            // Event Listeners
+            addTaskBtn.addEventListener('click', addNewTask);
+            newTaskInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') addNewTask();
+            });
+            
+            newListBtn.addEventListener('click', showNewListForm);
+            emptyNewListBtn.addEventListener('click', showNewListForm);
+            saveListBtn.addEventListener('click', createNewList);
+            cancelListBtn.addEventListener('click', hideNewListForm);
+            newListName.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') createNewList();
+            });
+            
+            editListBtn.addEventListener('click', showEditListForm);
+            deleteListBtn.addEventListener('click', deleteCurrentList);
+            saveEditListBtn.addEventListener('click', saveEditedListName);
+            cancelEditListBtn.addEventListener('click', hideEditListForm);
+            editListNameInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') saveEditedListName();
+            });
+
+            // Initialize the app
+            init();
+        });
+    </script>
+</body>
+</html>
